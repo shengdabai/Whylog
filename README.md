@@ -16,17 +16,29 @@ WHYLOG 是一个本地优先的 React + TypeScript ADR/MADR 工作台。它帮�
 
 ```bash
 npm ci
-npm run dev
+npm run dev -- --host 127.0.0.1
 ```
 
-交付前验证：
+在本机浏览器打开终端打印的地址，默认是 `http://127.0.0.1:5173/`。先用示例或合成数据新建一条决策，填入选择理由与重审条件，再导出当前决策的 MADR 或用「备份全部数据」下载工作区 JSON。
+
+## 本机验证
+
+安装依赖后先跑类型检查、单元测试和生产构建：
 
 ```bash
 npm run typecheck
 npm test
 npm run build
+```
+
+浏览器回归需要 Playwright 对应版本的 Chromium。第一次运行前安装：
+
+```bash
+npx playwright install chromium
 npm run test:e2e
 ```
+
+安装依赖和浏览器可能需要联网。浏览器测试按 [Playwright 配置](playwright.config.ts) 自行启动 `http://localhost:4173`，使用独立测试上下文，不需要先启动开发服务器，也不使用真实决策记录。自动化 WCAG A/AA 扫描不是完整的人工无障碍审计。
 
 ## 代码结构
 
@@ -39,9 +51,10 @@ npm run test:e2e
 
 ## 数据边界
 
-- 数据默认保存在当前浏览器的 `whylog.workspace.v1`。
-- 用户可导出 JSON 备份或 MADR Markdown；应用不会自动改写仓库历史台账。
-- 当前不包含账号、云同步、遥测、外部数据库或多人审批流。
+- 工作区保存在当前浏览器配置与站点地址（协议、主机、端口）对应的 `localStorage`，键为 `whylog.workspace.v1`。`localhost` 和 `127.0.0.1` 不共用记录。换浏览器、换地址或清理站点数据前请先导出 JSON。
+- JSON 导入最多 5 MB，会替换当前工作区，不是合并。导入前建议先下载备份。MADR Markdown 是单条决策的导出，不是完整工作区备份。
+- Web 工作区与仓库的历史台账分开。应用不读取或改写台账文件，也不会自动提交 Git。
+- 当前不包含账号、云同步、遥测、外部数据库或多人审批流。质量栏只提示记录缺项，不判断决定是否正确。
 - `Workspace.schemaVersion` 保持为 `1`，直到显式迁移器和回滚测试就位。
 
 ## 文档状态
@@ -49,3 +62,7 @@ npm run test:e2e
 - 当前产品规范：[docs/product-spec.md](docs/product-spec.md)
 - 当前架构决策：[docs/decisions/0001-build-whylog-as-local-first-workbench.md](docs/decisions/0001-build-whylog-as-local-first-workbench.md)
 - `docs/2026-05-25-decision-tracker-design.md` 与 `docs/2026-05-25-decision-tracker-plan.md` 是已被替代的 prompt-only 原型历史快照，不作为当前实现指令。
+
+## 许可证
+
+[MIT License](LICENSE)，Copyright © 2026 Tony Sheng (@shengdabai)。
